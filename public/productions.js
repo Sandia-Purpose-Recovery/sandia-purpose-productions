@@ -15,29 +15,23 @@
   mobile.addEventListener('change', syncMenu);
   syncMenu();
 
-  const hero = document.querySelector('#hero-film');
-  const control = document.querySelector('#film-control');
-  const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  let wantsMotion = !motion.matches && !navigator.connection?.saveData;
-  let heroVisible = true;
-  let dialogOpen = false;
-  function syncHero() {
-    if (wantsMotion && heroVisible && !document.hidden && !dialogOpen) {
-      if (!hero.hasAttribute('src')) hero.src = hero.dataset.source;
-      hero.play().catch(() => { control.textContent = 'Play background film'; });
-    } else { hero.pause(); }
+  const reelFrame = document.querySelector('[data-reel-src]');
+  const reelSource = reelFrame.dataset.reelSrc.trim();
+  const reel = document.querySelector('#showreel');
+  const placeholder = document.querySelector('#reel-placeholder');
+  const poster = document.querySelector('#reel-poster');
+  if (reelSource) {
+    reel.addEventListener('error', () => {
+      reel.hidden = true;
+      poster.hidden = false;
+      placeholder.textContent = 'Reel unavailable';
+      placeholder.hidden = false;
+    });
+    reel.src = reelSource;
+    reel.hidden = false;
+    poster.hidden = true;
+    placeholder.hidden = true;
   }
-  hero.addEventListener('playing', () => { control.textContent = 'Pause background film'; });
-  hero.addEventListener('pause', () => { control.textContent = 'Play background film'; });
-  hero.addEventListener('error', () => { control.hidden = true; });
-  control.addEventListener('click', () => { wantsMotion = hero.paused; syncHero(); });
-  motion.addEventListener('change', event => { if (event.matches) wantsMotion = false; syncHero(); });
-  document.addEventListener('visibilitychange', syncHero);
-  if ('IntersectionObserver' in window) {
-    new IntersectionObserver(([entry]) => { heroVisible = entry.isIntersecting; syncHero(); }).observe(document.querySelector('.reel-hero'));
-  }
-  control.hidden = false;
-  syncHero();
 
   const dialog = document.querySelector('#film-dialog');
   const film = document.querySelector('#selected-film');
@@ -55,11 +49,9 @@
       note.textContent = link.dataset.note;
       direct.href = link.href;
       error.hidden = true;
-      film.poster = `assets/productions/${link.dataset.film === 'greatest-hits-reel' ? 'neon-after-hours' : link.dataset.film}.jpg`;
-      film.muted = link.dataset.film === 'greatest-hits-reel';
+      film.poster = `assets/productions/${link.dataset.film}.jpg`;
       film.src = link.href;
-      dialogOpen = true;
-      syncHero();
+      reel.pause();
       dialog.showModal();
       document.body.classList.add('modal-open');
       film.play().catch(() => {});
@@ -75,9 +67,7 @@
     film.pause();
     film.removeAttribute('src');
     film.load();
-    dialogOpen = false;
     document.body.classList.remove('modal-open');
-    syncHero();
     trigger?.focus({ preventScroll: true });
   });
   film.addEventListener('error', () => { if (film.hasAttribute('src')) error.hidden = false; });
