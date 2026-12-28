@@ -31,6 +31,14 @@ jobs:
           cat culture-and-identity.mp4.part-00 culture-and-identity.mp4.part-01 culture-and-identity.mp4.part-02 > culture-and-identity.mp4
           echo "4d924baeffaf1df0fea4ada2ea06d5269ea4dbcf44fd0eeabaf9a319b84977b1  culture-and-identity.mp4" | sha256sum -c -
           rm culture-and-identity.mp4.part-00 culture-and-identity.mp4.part-01 culture-and-identity.mp4.part-02
+      - name: Reassemble portfolio films
+        run: |
+          cd public/assets/productions
+          cat rain-study.mp4.part-00 rain-study.mp4.part-01 rain-study.mp4.part-02 rain-study.mp4.part-03 > rain-study.mp4
+          echo "fd429c6c763ce776ea8c51f4be57ebb12e40b6f039463784377a34f2abb06b34  rain-study.mp4" | sha256sum -c -
+          cat urban-textures.mp4.part-00 urban-textures.mp4.part-01 urban-textures.mp4.part-02 > urban-textures.mp4
+          echo "5bfd50b588437bf53c93f9f6eade659e9fbfa92ac853fb81d1968931823eb1d6  urban-textures.mp4" | sha256sum -c -
+          rm rain-study.mp4.part-00 rain-study.mp4.part-01 rain-study.mp4.part-02 rain-study.mp4.part-03 urban-textures.mp4.part-00 urban-textures.mp4.part-01 urban-textures.mp4.part-02
       - name: Upload static site
         uses: actions/upload-pages-artifact@v3
         with:
