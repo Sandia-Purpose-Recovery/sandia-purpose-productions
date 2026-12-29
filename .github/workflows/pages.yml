@@ -51,6 +51,69 @@ jobs:
           cat burque-after-hours.mp4.part-0{0,1,2,3,4,5,6,7} > burque-after-hours.mp4
           echo "aff2b1dd6508e288af02496ba3d8e816d4abf00cc22c1ecf3014192090ab2d60  burque-after-hours.mp4" | sha256sum -c -
           rm burque-after-hours.mp4.part-0{0,1,2,3,4,5,6,7}
+      - name: Prepare and verify portfolio audio for the web
+        run: |
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          python3 - public/assets/productions <<'PY'
+          from pathlib import Path
+          import json, re, subprocess, sys
+          
+          root = Path(sys.argv[1])
+          silent_studies = ("rain-study", "light-and-devotion", "along-the-tracks", "urban-textures")
+          hero = "burque-after-hours"
+          documentary = "culture-and-identity"
+          
+          def run(args):
+              return subprocess.run(args, check=True, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+          
+          def audio_streams(path):
+              output = run(["ffprobe", "-v", "error", "-select_streams", "a", "-show_entries", "stream=index", "-of", "json", str(path)])
+              return json.loads(output.stdout).get("streams", [])
+          
+          def video_hash(path):
+              return run(["ffmpeg", "-v", "error", "-i", str(path), "-map", "0:v:0", "-c", "copy", "-f", "streamhash", "-hash", "sha256", "-"]).stdout.strip()
+          
+          def measure(path):
+              output = run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(path), "-vn", "-af", "loudnorm=I=-16:TP=-1.8:LRA=11:print_format=json", "-f", "null", "-"])
+              match = re.search(r'\{\s*"input_i"[\s\S]*?\}', output.stderr)
+              if not match:
+                  raise RuntimeError(f"Missing loudness results: {path.name}")
+              return json.loads(match.group())
+          
+          def for_web(name, audio_args):
+              path = root / (name + ".mp4")
+              out = path.with_name(name + ".web-ready.mp4")
+              original_video = video_hash(path)
+              run(["ffmpeg", "-hide_banner", "-nostats", "-v", "error", "-y", "-i", str(path), "-map", "0:v:0", "-c:v", "copy", *audio_args, "-movflags", "+faststart", str(out)])
+              if original_video != video_hash(out):
+                  raise RuntimeError(f"Video stream changed: {name}")
+              out.replace(path)
+              return path
+          
+          if audio_streams(root / (hero + ".mp4")):
+              raise RuntimeError("Hero reel is no longer silent")
+          print(f"{hero}: verified silent")
+          for name in silent_studies:
+              path = for_web(name, ["-an"])
+              if audio_streams(path):
+                  raise RuntimeError(f"Unexpected audio stream: {name}")
+              print(f"{name}: intentionally silent, video bitstream unchanged")
+          
+          source = root / (documentary + ".mp4")
+          before = measure(source)
+          filt = ("loudnorm=I=-16:TP=-1.8:LRA=11"
+                  f":measured_I={before['input_i']}:measured_TP={before['input_tp']}"
+                  f":measured_LRA={before['input_lra']}:measured_thresh={before['input_thresh']}"
+                  f":offset={before['target_offset']}:linear=true")
+          path = for_web(documentary, ["-map", "0:a:0", "-af", filt, "-c:a", "aac", "-b:a", "192k", "-ar", "44100"])
+          after = measure(path)
+          if abs(float(after["input_i"]) + 16) > 0.7 or float(after["input_tp"]) > -1.5:
+              raise RuntimeError(f"Documentary is outside web audio target: {after}")
+          print(f"{documentary}: before {before['input_i']} LUFS, {before['input_tp']} dBTP; after {after['input_i']} LUFS, {after['input_tp']} dBTP. Video bitstream unchanged.")
+          PY
       - name: Upload static site
         uses: actions/upload-pages-artifact@v3
         with:
