@@ -114,6 +114,8 @@ jobs:
               raise RuntimeError(f"Documentary is outside web audio target: {after}")
           print(f"{documentary}: before {before['input_i']} LUFS, {before['input_tp']} dBTP; after {after['input_i']} LUFS, {after['input_tp']} dBTP. Video bitstream unchanged.")
           PY
+      - name: Build and verify selected-work showreel
+        run: python3 scripts/build_showreel.py public/assets/productions
       - name: Upload static site
         uses: actions/upload-pages-artifact@v3
         with:
