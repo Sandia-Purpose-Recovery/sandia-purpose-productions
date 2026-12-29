@@ -48,9 +48,9 @@ jobs:
       - name: Reassemble silent Burque after hours reel
         run: |
           cd public/assets/productions
-          cat burque-after-hours.mp4.part-0{0,1,2,3,4,5,6,7} > burque-after-hours.mp4
-          echo "aff2b1dd6508e288af02496ba3d8e816d4abf00cc22c1ecf3014192090ab2d60  burque-after-hours.mp4" | sha256sum -c -
-          rm burque-after-hours.mp4.part-0{0,1,2,3,4,5,6,7}
+          cat burque-after-hours.mp4.part-0{0,1,2,3,4,5,6,7,8} > burque-after-hours-mobile.mp4
+          echo "37d89eac3cf21ef9d46facf696eb809cac1d8b06dafbfcf5cc18a7db5e64abeb  burque-after-hours-mobile.mp4" | sha256sum -c -
+          rm burque-after-hours.mp4.part-0{0,1,2,3,4,5,6,7,8}
       - name: Prepare and verify portfolio audio for the web
         run: |
           if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
@@ -63,7 +63,7 @@ jobs:
           
           root = Path(sys.argv[1])
           silent_studies = ("rain-study", "light-and-devotion", "along-the-tracks", "urban-textures")
-          hero = "burque-after-hours"
+          hero = "burque-after-hours-mobile"
           documentary = "culture-and-identity"
           
           def run(args):

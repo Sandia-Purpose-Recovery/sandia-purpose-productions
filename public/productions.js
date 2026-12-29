@@ -24,7 +24,6 @@
     reel.addEventListener('error', () => {
       reel.hidden = true;
       poster.hidden = false;
-      placeholder.textContent = 'Reel unavailable';
       placeholder.hidden = false;
     });
     reel.src = reelSource;
