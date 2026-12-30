@@ -7,12 +7,13 @@ on:
 
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 
 concurrency:
   group: github-pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   deploy:
@@ -151,6 +152,23 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: public
+      - name: Wait until Pages artifact is discoverable
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 24); do
+            count=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" -f name=github-pages --jq '[.artifacts[] | select(.name == "github-pages" and .expired == false)] | length' 2>/dev/null || true)
+            if [[ "$count" == "1" ]]; then
+              echo "Pages artifact available via the deployment API."
+              exit 0
+            fi
+            echo "Waiting for GitHub artifact metadata ($attempt/24)."
+            sleep 5
+          done
+          echo "::error::GitHub did not expose the uploaded artifact within two minutes."
+          exit 1
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
