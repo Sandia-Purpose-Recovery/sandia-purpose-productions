@@ -116,6 +116,37 @@ jobs:
           PY
       - name: Build and verify selected-work showreel
         run: python3 scripts/build_showreel.py public/assets/productions
+      - name: Publish only reviewed portfolio films
+        run: |
+          python3 - public <<'PY'
+          from pathlib import Path
+          import json, re, subprocess, sys
+          root = Path(sys.argv[1])
+          assets = root / "assets" / "productions"
+          approved = {
+              "selected-work-reel.mp4", "culture-and-identity.mp4",
+              "rain-study.mp4", "light-and-devotion.mp4",
+              "along-the-tracks.mp4", "urban-textures.mp4",
+          }
+          references = set(re.findall(r'assets/productions/([\w-]+\.mp4)', (root / "index.html").read_text()))
+          if references != approved:
+              raise RuntimeError(f"Portfolio video references differ from reviewed selection: {references ^ approved}")
+          for path in assets.iterdir():
+              if path.is_file() and (path.suffix.lower() == ".mp4" or ".mp4.part-" in path.name) and path.name not in approved:
+                  print(f"Exclude archived video from deployment: {path.name}", flush=True)
+                  path.unlink()
+          if {p.name for p in assets.glob("*.mp4")} != approved:
+              raise RuntimeError("Missing reviewed video in deployment")
+          for name in sorted(approved):
+              path = assets / name
+              info = json.loads(subprocess.check_output(["ffprobe", "-v", "error", "-show_streams", "-of", "json", str(path)], text=True))
+              kinds = sorted(s["codec_type"] for s in info["streams"])
+              expected = ["audio", "video"] if name == "culture-and-identity.mp4" else ["video"]
+              if kinds != expected:
+                  raise RuntimeError(f"Unexpected streams: {name}: {kinds}")
+              subprocess.run(["ffmpeg", "-v", "error", "-xerror", "-threads", "2", "-i", str(path), "-f", "null", "-"], check=True)
+              print(f"Verified complete decode and audio policy: {name}", flush=True)
+          PY
       - name: Upload static site
         uses: actions/upload-pages-artifact@v3
         with:
